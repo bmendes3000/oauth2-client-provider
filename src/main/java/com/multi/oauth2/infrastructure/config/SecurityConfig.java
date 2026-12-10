@@ -50,8 +50,12 @@ public class SecurityConfig {
 	@Bean
 	@Order(1)
 	SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http) throws Exception {
+		// No Security 7, a fábrica estática authorizationServer() não existe
+		// mais: o configurador é construído diretamente (pacote
+		// org.springframework.security.config.annotation.web.configurers
+		// .oauth2.server.authorization).
 		OAuth2AuthorizationServerConfigurer authorizationServerConfigurer =
-				OAuth2AuthorizationServerConfigurer.authorizationServer();
+				new OAuth2AuthorizationServerConfigurer();
 		http
 				.securityMatcher(authorizationServerConfigurer.getEndpointsMatcher())
 				.with(authorizationServerConfigurer, authorizationServer -> authorizationServer
@@ -108,7 +112,7 @@ public class SecurityConfig {
 	@Bean
 	JwtDecoder jwtDecoder(JWKSource<SecurityContext> jwkSource,
 			@Value("${spring.security.oauth2.authorizationserver.issuer}") String issuer) {
-		NimbusJwtDecoder decoder = new NimbusJwtDecoder(jwkSource);
+		NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSource(jwkSource).build();
 		decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer));
 		return decoder;
 	}
