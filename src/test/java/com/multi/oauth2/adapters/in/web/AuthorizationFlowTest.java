@@ -1,5 +1,6 @@
 package com.multi.oauth2.adapters.in.web;
 
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
@@ -97,13 +98,16 @@ class AuthorizationFlowTest {
 
 	@Test
 	void tokenEndpointRejectsClientCredentialsGrant() throws Exception {
-		// O original já recusava password e client_credentials (500
-		// UNSUPPORTED_RESPONSE_TYPE); o servidor atual nem oferece esses grants.
+		// O original já recusava password e client_credentials; o servidor
+		// atual nem oferece esses grants. Como o demo-client não está
+		// registrado para client_credentials, o erro é unauthorized_client
+		// (o cliente não está autorizado para esse grant), e não
+		// unsupported_grant_type.
 		mvc.perform(post("/oauth2/token")
 						.with(httpBasic(CLIENT_ID, CLIENT_SECRET))
 						.param("grant_type", "client_credentials"))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.error").value("unsupported_grant_type"));
+				.andExpect(jsonPath("$.error").value("unauthorized_client"));
 	}
 
 	@Test
@@ -138,11 +142,19 @@ class AuthorizationFlowTest {
 		String location = authorize.getResponse().getRedirectedUrl();
 		if (location != null && location.contains("/oauth2/consent")) {
 			mvc.perform(get(URI.create(location)).session(session)).andExpect(status().isOk());
+			// O state da página de consentimento NÃO é o state original da
+			// requisição: o servidor gera um state novo e guarda a
+			// autorização "em voo" sob ele. O POST de consentimento tem que
+			// devolver esse state gerado, senão o servidor não encontra a
+			// autorização e responde 400 (invalid_request).
+			String consentState = UriComponentsBuilder.fromUriString(location)
+					.build().getQueryParams().getFirst("state");
+			assertThat(consentState).isNotNull();
 			MvcResult consent = mvc.perform(post("/oauth2/authorize")
 							.session(session)
 							.with(csrf())
 							.param("client_id", CLIENT_ID)
-							.param("state", "test-state")
+							.param("state", consentState)
 							.param("scope", scope.split(" ")))
 					.andExpect(status().is3xxRedirection())
 					.andReturn();
@@ -161,7 +173,9 @@ class AuthorizationFlowTest {
 				.andExpect(jsonPath("$.token_type").value("Bearer"))
 				.andExpect(jsonPath("$.access_token").exists())
 				.andExpect(jsonPath("$.refresh_token").exists())
-				.andExpect(jsonPath("$.expires_in").value(3600))
+				// O expires_in é 3600 no instante da emissão, mas 1s pode
+				// passar entre a emissão e a leitura da resposta.
+				.andExpect(jsonPath("$.expires_in").value(greaterThanOrEqualTo(3590)))
 				.andReturn();
 		String body = token.getResponse().getContentAsString();
 		return new Tokens(JsonPath.read(body, "$.access_token"), JsonPath.read(body, "$.refresh_token"));

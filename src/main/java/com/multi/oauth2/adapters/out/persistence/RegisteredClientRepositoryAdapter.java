@@ -37,7 +37,8 @@ import com.multi.oauth2.domain.ports.out.ClientRepositoryPort;
  *
  * <p>O repositório do framework não tem listagem nem remoção, por isso a
  * listagem consulta os ids na tabela e a remoção apaga também as
- * autorizações e os consentimentos daquele cliente.
+ * autorizações daquele cliente. Os consentimentos ficam em memória
+ * (InMemoryOAuth2AuthorizationConsentService) e não há tabela para apagar.
  */
 @Component
 public class RegisteredClientRepositoryAdapter implements ClientRepositoryPort {
@@ -118,7 +119,6 @@ public class RegisteredClientRepositoryAdapter implements ClientRepositoryPort {
 			throw new ClientNotFoundException(clientId);
 		}
 		String id = client.getId();
-		jdbc.update("DELETE FROM oauth2_authorization_consent WHERE registered_client_id = ?", id);
 		jdbc.update("DELETE FROM oauth2_authorization WHERE registered_client_id = ?", id);
 		jdbc.update("DELETE FROM oauth2_registered_client WHERE id = ?", id);
 	}

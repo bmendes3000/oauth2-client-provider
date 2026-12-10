@@ -2,6 +2,7 @@ package com.multi.oauth2.adapters.in.web;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -32,18 +33,22 @@ class DemoClientPagesTest {
 	void myInfoRedirectsAnonymousToLogin() throws Exception {
 		mvc.perform(get("/myinfo"))
 				.andExpect(status().is3xxRedirection())
-				.andExpect(redirectedUrlPattern("**/login"));
+				.andExpect(redirectedUrl("/login"));
 	}
 
 	@Test
 	void myInfoWithoutAuthorizedClientStartsOAuthFlow() throws Exception {
 		// Logado por formulário, sem cliente OAuth2 autorizado na sessão:
-		// a página redireciona para o início do fluxo de autorização.
+		// o OAuth2AuthorizedClientManager lança ClientAuthorizationRequiredException
+		// e o OAuth2AuthorizationRequestRedirectFilter a intercepta e redireciona
+		// DIRETO para o endpoint de autorização (não passa por
+		// /oauth2/authorization/demo-client). O state da URL é gerado, por
+		// isso o padrão é prefixo.
 		MockHttpSession session = login();
 
 		mvc.perform(get("/myinfo").session(session))
 				.andExpect(status().is3xxRedirection())
-				.andExpect(redirectedUrlPattern("**/oauth2/authorization/demo-client"));
+				.andExpect(redirectedUrlPattern("**/oauth2/authorize*"));
 	}
 
 	private MockHttpSession login() throws Exception {
