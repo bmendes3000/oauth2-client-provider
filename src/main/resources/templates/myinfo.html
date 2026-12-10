@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+	<meta charset="UTF-8">
+	<title>Minhas informações — OAuth2 Client</title>
+</head>
+<body>
+	<h1>Minhas informações</h1>
+	<p>Dados retornados pelo recurso protegido <code>/resource/myinfo</code>, chamado com o access token:</p>
+	<ul>
+		<li>Usuário: <strong th:text="${user.userid}">userid</strong></li>
+		<li>Nome: <strong th:text="${user.username}">username</strong></li>
+	</ul>
+	<p><a th:href="@{/}">Voltar</a></p>
+</body>
+</html>
