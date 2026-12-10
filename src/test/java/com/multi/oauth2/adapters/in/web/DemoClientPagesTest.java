@@ -1,9 +1,9 @@
 package com.multi.oauth2.adapters.in.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -42,13 +42,17 @@ class DemoClientPagesTest {
 		// o OAuth2AuthorizedClientManager lança ClientAuthorizationRequiredException
 		// e o OAuth2AuthorizationRequestRedirectFilter a intercepta e redireciona
 		// DIRETO para o endpoint de autorização (não passa por
-		// /oauth2/authorization/demo-client). O state da URL é gerado, por
-		// isso o padrão é prefixo.
+		// /oauth2/authorization/demo-client). A URL é absoluta e o state é
+		// gerado, por isso a asserção é sobre a string, não sobre padrão Ant
+		// (padrões com prefixo ** não casam nessa versão do Spring).
 		MockHttpSession session = login();
 
-		mvc.perform(get("/myinfo").session(session))
+		MvcResult result = mvc.perform(get("/myinfo").session(session))
 				.andExpect(status().is3xxRedirection())
-				.andExpect(redirectedUrlPattern("**/oauth2/authorize*"));
+				.andReturn();
+		String redirectedUrl = result.getResponse().getRedirectedUrl();
+		assertThat(redirectedUrl).contains("/oauth2/authorize?response_type=code");
+		assertThat(redirectedUrl).contains("client_id=demo-client");
 	}
 
 	private MockHttpSession login() throws Exception {

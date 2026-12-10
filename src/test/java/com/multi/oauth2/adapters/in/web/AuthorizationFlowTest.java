@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -146,10 +148,11 @@ class AuthorizationFlowTest {
 			// requisição: o servidor gera um state novo e guarda a
 			// autorização "em voo" sob ele. O POST de consentimento tem que
 			// devolver esse state gerado, senão o servidor não encontra a
-			// autorização e responde 400 (invalid_request).
-			String consentState = UriComponentsBuilder.fromUriString(location)
-					.build().getQueryParams().getFirst("state");
-			assertThat(consentState).isNotNull();
+			// autorização e responde 400 (invalid_request). Atenção: o
+			// getQueryParams() do UriComponentsBuilder NÃO decodifica os
+			// valores (%3D continua %3D) — sem decodificar, o POST codifica
+			// o % de novo (%253D) e o state não casa.
+			String consentState = queryParam(location, "state");
 			MvcResult consent = mvc.perform(post("/oauth2/authorize")
 							.session(session)
 							.with(csrf())
@@ -160,8 +163,7 @@ class AuthorizationFlowTest {
 					.andReturn();
 			location = consent.getResponse().getRedirectedUrl();
 		}
-		String code = UriComponentsBuilder.fromUriString(location)
-				.build().getQueryParams().getFirst("code");
+		String code = queryParam(location, "code");
 		assertThat(code).isNotNull();
 
 		MvcResult token = mvc.perform(post("/oauth2/token")
@@ -182,5 +184,19 @@ class AuthorizationFlowTest {
 	}
 
 	private record Tokens(String accessToken, String refreshToken) {
+	}
+
+	/**
+	 * Lê um parâmetro da query da URL e o decodifica. O
+	 * {@code UriComponentsBuilder.getQueryParams()} devolve os valores ainda
+	 * codificados (%3D continua %3D); sem decodificar aqui, o valor vai
+	 * codificado duas vezes no POST seguinte e o servidor não o reconhece
+	 * (o state do consentimento e o authorization code terminam com "=").
+	 */
+	private static String queryParam(String uri, String name) {
+		String value = UriComponentsBuilder.fromUriString(uri)
+				.build().getQueryParams().getFirst(name);
+		assertThat(value).isNotNull();
+		return URLDecoder.decode(value, StandardCharsets.UTF_8);
 	}
 }
