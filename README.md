@@ -30,8 +30,8 @@ BCrypt fica guardado.
 ## Como rodar
 
 ```bash
-./mvnw -B verify   # build + testes
-./mvnw spring-boot:run
+mvn -B verify   # build + testes
+mvn spring-boot:run
 ```
 
 Abra <http://localhost:8080>, clique em **Entrar com OAuth2**, entre com o usuário
