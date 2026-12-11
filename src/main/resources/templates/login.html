@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+	<meta charset="UTF-8">
+	<title>Entrar — OAuth2 Provider</title>
+</head>
+<body>
+	<h1>Entrar</h1>
+	<p th:if="${param.error}">Usuário ou senha inválidos.</p>
+	<p th:if="${param.logout}">Você saiu.</p>
+	<form th:action="@{/login}" method="post">
+		<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+		<div>
+			<label>Usuário <input type="text" name="username" autocomplete="username"></label>
+		</div>
+		<div>
+			<label>Senha <input type="password" name="password" autocomplete="current-password"></label>
+		</div>
+		<button type="submit">Entrar</button>
+	</form>
+	<p><a th:href="@{/}">Voltar</a></p>
+</body>
+</html>

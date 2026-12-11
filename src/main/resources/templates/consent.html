@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
+<head>
+	<meta charset="UTF-8">
+	<title>Autorizar acesso — OAuth2 Provider</title>
+</head>
+<body>
+	<h1>Autorizar acesso</h1>
+	<p>O aplicativo <strong th:text="${clientName}">cliente</strong> quer acessar a sua conta
+		como <strong th:text="${principalName}">usuário</strong>.</p>
+	<p>Escolha os acessos que você permite:</p>
+
+	<form name="consent_form" method="post" th:action="@{/oauth2/authorize}">
+		<input type="hidden" name="client_id" th:value="${clientId}">
+		<input type="hidden" name="state" th:value="${state}">
+		<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+		<div th:each="scope : ${scopes}">
+			<input type="checkbox" name="scope" th:value="${scope.scope}" th:id="${scope.scope}" checked>
+			<label th:for="${scope.scope}" th:text="${scope.scope}">scope</label>
+			<p th:text="${scope.description}">descrição</p>
+		</div>
+		<div th:each="scope : ${previouslyApprovedScopes}">
+			<input type="checkbox" name="scope" th:value="${scope.scope}" th:id="${scope.scope}" checked>
+			<label th:for="${scope.scope}" th:text="${scope.scope}">scope</label>
+			<p th:text="${scope.description}">descrição</p>
+		</div>
+		<button type="submit">Autorizar</button>
+	</form>
+
+	<form method="post" th:action="@{/oauth2/authorize}">
+		<input type="hidden" name="client_id" th:value="${clientId}">
+		<input type="hidden" name="state" th:value="${state}">
+		<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+		<button type="submit">Negar</button>
+	</form>
+</body>
+</html>
